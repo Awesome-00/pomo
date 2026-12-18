@@ -1,0 +1,3 @@
+# pomo
+
+minimal terminal pomodoro
