@@ -3,7 +3,6 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
-#include <thread>
 #include <clocale>
 #include <ncurses.h>
 
@@ -22,12 +21,24 @@ void draw(const std::string& label, int secs) {
 }
 
 bool countdown(const std::string& label, int secs) {
-    for (int left = secs; left > 0; --left) {
-        draw(label, left);
-        for (int t = 0; t < 10; ++t) {
-            if (getch() == 'q') return false;
-            napms(100);
-        }
+    using clock = std::chrono::steady_clock;
+    clock::duration left = std::chrono::seconds(secs);
+    auto last = clock::now();
+    bool paused = false;
+
+    while (left.count() > 0) {
+        const auto now = clock::now();
+        if (!paused) left -= now - last;
+        last = now;
+
+        const auto shown = std::chrono::duration_cast<std::chrono::seconds>(
+            left + std::chrono::milliseconds(999));
+        draw(label, static_cast<int>(shown.count()));
+
+        const int key = getch();
+        if (key == 'q') return false;
+        if (key == ' ') paused = !paused;
+        napms(50);
     }
     return true;
 }
