@@ -4,6 +4,8 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <clocale>
+#include <ncurses.h>
 
 std::string mmss(int s) {
     char buf[16];
@@ -11,11 +13,23 @@ std::string mmss(int s) {
     return buf;
 }
 
-void countdown(const std::string& label, int secs) {
+void draw(const std::string& label, int secs) {
+    const std::string time = mmss(secs);
+    erase();
+    mvaddstr(1, 2, label.c_str());
+    mvaddstr(LINES / 2, (COLS - static_cast<int>(time.size())) / 2, time.c_str());
+    refresh();
+}
+
+bool countdown(const std::string& label, int secs) {
     for (int left = secs; left > 0; --left) {
-        std::cout << "\r" << label << " " << mmss(left) << "  " << std::flush;
-        std::this_thread::sleep_for(std::chrono::seconds(1));
+        draw(label, left);
+        for (int t = 0; t < 10; ++t) {
+            if (getch() == 'q') return false;
+            napms(100);
+        }
     }
+    return true;
 }
 
 struct Config {
@@ -50,10 +64,17 @@ int main(int argc, char** argv) {
         std::cout << "usage: pomo [minutes] [--work N] [--break N] [--cycles N]\n";
         return 1;
     }
+    std::setlocale(LC_ALL, "");
+    initscr();
+    cbreak();
+    noecho();
+    curs_set(0);
+    nodelay(stdscr, TRUE);
+
     const int rest = cfg.rest * 60;
     for (int i = 1; i <= cfg.cycles; ++i) {
-        countdown("work", cfg.work * 60);
-        countdown("break", i % 3 == 0 ? rest * 3 / 2 : rest);
+        if (!countdown("work", cfg.work * 60)) break;
+        if (!countdown("break", i % 3 == 0 ? rest * 3 / 2 : rest)) break;
     }
-    std::cout << "\n";
+    endwin();
 }
