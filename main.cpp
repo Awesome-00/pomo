@@ -38,6 +38,8 @@ bool countdown(const std::string& label, int secs) {
         const int key = getch();
         if (key == 'q') return false;
         if (key == ' ') paused = !paused;
+        if (key == 'r') left = std::chrono::seconds(secs);
+        if (key == 'k') return true;
         napms(50);
     }
     return true;
