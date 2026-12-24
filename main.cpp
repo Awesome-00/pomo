@@ -5,11 +5,29 @@
 #include <string>
 #include <clocale>
 #include <ncurses.h>
+#include <font.h>
 
 std::string mmss(int s) {
     char buf[16];
     std::snprintf(buf, sizeof buf, "%02d:%02d", s / 60, s % 60);
     return buf;
+}
+
+void draw_big(const std::string& text) {
+    const int top = LINES / 2 - 2;
+    int x = (COLS - (static_cast<int>(text.size()) * 8 - 2)) / 2;
+    for (char ch : text) {
+        const int g = ch == ':' ? 10 : ch - '0';
+        for (int row = 0; row < 5; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                if (GLYPHS[g][row][col] != '#') continue;
+                attron(A_REVERSE);
+                mvaddstr(top + row, x + col * 2, "  ");
+                attroff(A_REVERSE);
+            }
+        }
+        x += 8;
+    }
 }
 
 void draw(const std::string& label, int secs) {
