@@ -7,20 +7,26 @@
 #include <ncurses.h>
 #include <font.h>
 
-std::string mmss(int s) {
+std::string mmss(int s)
+{
     char buf[16];
     std::snprintf(buf, sizeof buf, "%02d:%02d", s / 60, s % 60);
     return buf;
 }
 
-void draw_big(const std::string& text) {
+void draw_big(const std::string &text)
+{
     const int top = LINES / 2 - 2;
     int x = (COLS - (static_cast<int>(text.size()) * 8 - 2)) / 2;
-    for (char ch : text) {
+    for (char ch : text)
+    {
         const int g = ch == ':' ? 10 : ch - '0';
-        for (int row = 0; row < 5; ++row) {
-            for (int col = 0; col < 3; ++col) {
-                if (GLYPHS[g][row][col] != '#') continue;
+        for (int row = 0; row < 5; ++row)
+        {
+            for (int col = 0; col < 3; ++col)
+            {
+                if (GLYPHS[g][row][col] != '#')
+                    continue;
                 attron(A_REVERSE);
                 mvaddstr(top + row, x + col * 2, "  ");
                 attroff(A_REVERSE);
@@ -30,68 +36,91 @@ void draw_big(const std::string& text) {
     }
 }
 
-void draw(const std::string& label, int secs) {
+void draw(const std::string &label, int secs, bool paused)
+{
     const std::string time = mmss(secs);
     erase();
     mvaddstr(1, 2, label.c_str());
-    mvaddstr(LINES / 2, (COLS - static_cast<int>(time.size())) / 2, time.c_str());
+    draw_big(time);
+    if (paused)
+        mvaddstr(LINES / 2 + 4, (COLS - 6) / 2, "paused");
+    mvaddstr(LINES - 2, (COLS - 39) / 2, "space pause · r reset · k skip · q quit");
     refresh();
 }
 
-bool countdown(const std::string& label, int secs) {
+bool countdown(const std::string &label, int secs)
+{
     using clock = std::chrono::steady_clock;
     clock::duration left = std::chrono::seconds(secs);
     auto last = clock::now();
     bool paused = false;
 
-    while (left.count() > 0) {
+    while (left.count() > 0)
+    {
         const auto now = clock::now();
-        if (!paused) left -= now - last;
+        if (!paused)
+            left -= now - last;
         last = now;
 
         const auto shown = std::chrono::duration_cast<std::chrono::seconds>(
             left + std::chrono::milliseconds(999));
-        draw(label, static_cast<int>(shown.count()));
+        draw(label, static_cast<int>(shown.count()), paused);
 
         const int key = getch();
-        if (key == 'q') return false;
-        if (key == ' ') paused = !paused;
-        if (key == 'r') left = std::chrono::seconds(secs);
-        if (key == 'k') return true;
+        if (key == 'q')
+            return false;
+        if (key == ' ')
+            paused = !paused;
+        if (key == 'r')
+            left = std::chrono::seconds(secs);
+        if (key == 'k')
+            return true;
         napms(50);
     }
     return true;
 }
 
-struct Config {
+struct Config
+{
     int work = 25, rest = 5, cycles = 5;
 };
 
-bool number(const char* s, int& out) {
-    char* end;
+bool number(const char *s, int &out)
+{
+    char *end;
     const long v = std::strtol(s, &end, 10);
-    if (*s == '\0' || *end != '\0' || v < 1 || v > 999) return false;
+    if (*s == '\0' || *end != '\0' || v < 1 || v > 999)
+        return false;
     out = static_cast<int>(v);
     return true;
 }
 
-bool parse(int argc, char** argv, Config& cfg) {
-    for (int i = 1; i < argc; ++i) {
+bool parse(int argc, char **argv, Config &cfg)
+{
+    for (int i = 1; i < argc; ++i)
+    {
         const std::string a = argv[i];
-        int* target = &cfg.work;
-        if (a == "--work" || a == "--break" || a == "--cycles") {
-            if (a == "--break") target = &cfg.rest;
-            if (a == "--cycles") target = &cfg.cycles;
-            if (++i == argc) return false;
+        int *target = &cfg.work;
+        if (a == "--work" || a == "--break" || a == "--cycles")
+        {
+            if (a == "--break")
+                target = &cfg.rest;
+            if (a == "--cycles")
+                target = &cfg.cycles;
+            if (++i == argc)
+                return false;
         }
-        if (!number(argv[i], *target)) return false;
+        if (!number(argv[i], *target))
+            return false;
     }
     return true;
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv)
+{
     Config cfg;
-    if (!parse(argc, argv, cfg)) {
+    if (!parse(argc, argv, cfg))
+    {
         std::cout << "usage: pomo [minutes] [--work N] [--break N] [--cycles N]\n";
         return 1;
     }
@@ -103,9 +132,13 @@ int main(int argc, char** argv) {
     nodelay(stdscr, TRUE);
 
     const int rest = cfg.rest * 60;
-    for (int i = 1; i <= cfg.cycles; ++i) {
-        if (!countdown("work", cfg.work * 60)) break;
-        if (!countdown("break", i % 3 == 0 ? rest * 3 / 2 : rest)) break;
+    for (int i = 1; i <= cfg.cycles; ++i)
+    {
+        const std::string n = std::to_string(i) + "/" + std::to_string(cfg.cycles);
+        if (!countdown("work " + n, cfg.work * 60))
+            break;
+        if (!countdown("break " + n, i % 3 == 0 ? rest * 3 / 2 : rest))
+            break;
     }
     endwin();
 }
