@@ -6,6 +6,7 @@
 #include <clocale>
 #include <ncurses.h>
 #include <font.h>
+#include <algorithm>
 
 std::string mmss(int s)
 {
@@ -34,6 +35,18 @@ void draw_big(const std::string &text)
             }
         }
         x += 8;
+    }
+}
+
+void draw_circles(int done, int total)
+{
+    for (int i = 0; i < 5; ++i)
+    {
+        const double fill = std::clamp(5.0 * done / total - i, 0.0, 1.0);
+        const int pair = 3 + static_cast<int>(fill * 4);
+        attron(COLOR_PAIR(pair));
+        mvaddstr(LINES / 2 + 6, COLS / 2 - 4 + i * 2, "●");
+        attroff(COLOR_PAIR(pair));
     }
 }
 
@@ -135,7 +148,9 @@ int main(int argc, char **argv)
     use_default_colors();
     init_pair(1, COLORS >= 256 ? 252 : COLOR_WHITE, -1);
     init_pair(2, COLORS >= 256 ? 242 : COLOR_WHITE, -1);
-
+    const int shades[5] = {238, 241, 245, 249, 255};
+    for (int i = 0; i < 5; ++i)
+        init_pair(3 + i, COLORS >= 256 ? shades[i] : COLOR_WHITE, -1);
     const int rest = cfg.rest * 60;
     for (int i = 1; i <= cfg.cycles; ++i)
     {
