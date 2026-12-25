@@ -27,9 +27,10 @@ void draw_big(const std::string &text)
             {
                 if (GLYPHS[g][row][col] != '#')
                     continue;
-                attron(A_REVERSE);
+                const auto style = A_REVERSE | COLOR_PAIR(ch == ':' ? 2 : 1);
+                attron(style);
                 mvaddstr(top + row, x + col * 2, "  ");
-                attroff(A_REVERSE);
+                attroff(style);
             }
         }
         x += 8;
@@ -130,6 +131,10 @@ int main(int argc, char **argv)
     noecho();
     curs_set(0);
     nodelay(stdscr, TRUE);
+    start_color();
+    use_default_colors();
+    init_pair(1, COLORS >= 256 ? 252 : COLOR_WHITE, -1);
+    init_pair(2, COLORS >= 256 ? 242 : COLOR_WHITE, -1);
 
     const int rest = cfg.rest * 60;
     for (int i = 1; i <= cfg.cycles; ++i)
