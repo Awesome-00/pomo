@@ -55,7 +55,11 @@ void draw(const std::string &label, int secs, bool paused)
     const std::string time = mmss(secs);
     erase();
     mvaddstr(1, 2, label.c_str());
-    draw_big(time);
+    const int len = static_cast<int>(time.size());
+    if (COLS >= len * 8 && LINES >= 18)
+        draw_big(time);
+    else
+        mvaddstr(LINES / 2, (COLS - len) / 2, time.c_str());
     if (paused)
         mvaddstr(LINES / 2 + 4, (COLS - 6) / 2, "paused");
     mvaddstr(LINES - 2, (COLS - 39) / 2, "space pause · r reset · k skip · q quit");
