@@ -95,6 +95,7 @@ bool countdown(const std::string &label, int secs)
             return true;
         napms(50);
     }
+    beep();
     return true;
 }
 
