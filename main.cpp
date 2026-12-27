@@ -5,7 +5,7 @@
 #include <string>
 #include <clocale>
 #include <ncurses.h>
-#include <font.h>
+#include "font.h"
 #include <algorithm>
 
 std::string mmss(int s)

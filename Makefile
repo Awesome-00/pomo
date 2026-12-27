@@ -6,8 +6,6 @@ pomo: main.cpp font.h
 PREFIX ?= $(HOME)/.
 PREFIX ?= $(HOME)/.local
 
-install: pomo
-	install -Dm755 pomo $(PREFIX)/bin/pomolocal
 
 install: pomo
 	install -Dm755 pomo $(PREFIX)/bin/pomo
